@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clasificación Taxonómica — Flora del Ecuador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pino:#1F2E24; --musgo:#324034; --papel:#F3ECDA; --papel-sombra:#E4D8B8;
+    --ocre:#C08A3E; --rust:#A8542E; --salvia:#7C9473; --salvia-osc:#586b52;
+    --tinta:#2B2018; --crema:#EDE6D6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--pino);
+    background-image:radial-gradient(circle at 15% 20%, rgba(255,255,255,0.03) 0, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255,255,255,0.03) 0, transparent 40%);
+    color:var(--crema); font-family:'Public Sans',sans-serif; min-height:100vh; padding:32px 16px 60px;
+  }
+  .wrap{max-width:840px;margin:0 auto;position:relative;}
+  header{margin-bottom:20px;}
+  .org-tag{position:absolute;top:0;right:0;font-family:'IBM Plex Mono',monospace;font-size:12px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--pino);background:var(--ocre);
+    padding:6px 14px;border-radius:20px;font-weight:600;box-shadow:0 4px 10px rgba(0,0,0,0.25);}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ocre);margin:0 0 10px;}
+  h1{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(26px,4.5vw,40px);line-height:1.05;margin:0 0 14px;color:var(--crema);}
+  .ficha-intro{background:var(--musgo);border:1px solid rgba(237,230,214,0.14);border-radius:10px;padding:16px 20px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;font-size:13.5px;}
+  .ficha-intro div b{display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ocre);margin-bottom:4px;font-weight:600;}
+
+  .timer-bar{
+    position:sticky;top:12px;z-index:50;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:var(--musgo);border:1px solid rgba(237,230,214,0.16);border-radius:10px;
+    padding:10px 16px;margin:18px 0 4px;box-shadow:0 8px 20px rgba(0,0,0,0.25);
+  }
+  .timer-clock{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;letter-spacing:.04em;min-width:64px;}
+  .timer-clock.warn{color:var(--rust);}
+  .timer-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-family:'IBM Plex Mono',monospace;color:var(--ocre);}
+  .timer-actions{display:flex;gap:8px;margin-left:auto;}
+  .timer-actions button{padding:7px 12px;font-size:11px;}
+  .group-badge{font-family:'IBM Plex Mono',monospace;font-size:12px;background:rgba(192,138,62,0.18);border:1px solid var(--ocre);color:var(--crema);padding:5px 12px;border-radius:20px;}
+
+  .progress{display:flex;gap:8px;margin:18px 0 20px;}
+  .progress .dot{flex:1;height:6px;border-radius:4px;background:rgba(237,230,214,0.15);}
+  .progress .dot.done{background:var(--salvia);}
+  .progress .dot.active{background:var(--ocre);}
+
+  .stage{position:relative;}
+  .card{
+    background:var(--papel);color:var(--tinta);border-radius:2px;padding:26px 26px 22px;position:relative;
+    box-shadow:0 18px 40px rgba(0,0,0,0.35);
+    clip-path:polygon(0% 1.5%, 1% 0%, 99% 0%, 100% 1.5%,100% 98.5%, 99% 100%, 1% 100%, 0% 98.5%);
+  }
+  .card::before{content:"";position:absolute;inset:10px;border:1px dashed rgba(43,32,24,0.25);pointer-events:none;}
+  .card-top{display:flex;gap:18px;align-items:flex-start;border-bottom:1px solid rgba(43,32,24,0.2);padding-bottom:16px;margin-bottom:16px;}
+  .icon-box{width:84px;height:84px;flex:none;background:var(--papel-sombra);border:1px solid rgba(43,32,24,0.2);border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .icon-box svg{width:56px;height:56px;}
+  .icon-box img{width:100%;height:100%;object-fit:cover;}
+  .icon-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;}
+  .img-link{background:none;border:none;padding:0;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    letter-spacing:.02em;color:var(--rust);text-decoration:underline;cursor:pointer;text-transform:none;}
+  .id-block{flex:1;min-width:0;}
+  .region-tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--rust);border:1px solid var(--rust);padding:2px 8px;border-radius:20px;margin-bottom:8px;}
+  .common-name{font-family:'Fraunces',serif;font-weight:600;font-size:22px;margin:0;}
+  .sci-hint{font-style:italic;font-size:13px;opacity:.7;margin-top:2px;}
+  .fact{font-size:13px;line-height:1.5;opacity:.85;margin-top:8px;}
+
+  .bank-label{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--rust);margin:6px 0 8px;}
+  .bank{display:flex;flex-wrap:wrap;gap:9px;min-height:44px;padding:10px;background:rgba(43,32,24,0.04);border-radius:8px;margin-bottom:20px;}
+  .tile{
+    background:var(--papel-sombra);border:1.5px solid var(--ocre);border-radius:7px;padding:9px 14px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--tinta);
+    cursor:grab;user-select:none;touch-action:none;transition:box-shadow .15s, opacity .15s;
+  }
+  .tile.selected{box-shadow:0 0 0 3px var(--salvia-osc);}
+  .tile.placed{display:none;}
+  .tile.dragging{opacity:.25;}
+  .ghost-tile{
+    position:fixed;pointer-events:none;z-index:999;background:var(--papel-sombra);border:1.5px solid var(--ocre);
+    border-radius:7px;padding:9px 14px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;
+    color:var(--tinta);box-shadow:0 10px 24px rgba(0,0,0,0.35);transform:translate(-50%,-50%) rotate(-2deg);
+  }
+
+  .ladder{display:flex;flex-direction:column;gap:10px;}
+  .rank-row{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;}
+  .rank-label{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;letter-spacing:.03em;}
+  .slot{
+    min-height:20px;border:1.5px dashed rgba(43,32,24,0.4);border-radius:6px;background:#fff;
+    padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;cursor:pointer;
+  }
+  .slot .placeholder{opacity:.4;font-size:13px;}
+  .slot.filled{border-style:solid;}
+  .slot-remove{background:none;border:none;color:var(--rust);font-weight:700;font-size:14px;padding:0 4px;cursor:pointer;}
+  .rank-row.correct .slot{border-color:var(--salvia-osc);background:#eef3ea;}
+  .rank-row.incorrect .slot{border-color:var(--rust);background:#f6e9e3;}
+  .mark{width:20px;text-align:center;font-size:16px;font-weight:700;}
+  .rank-row.correct .mark{color:var(--salvia-osc);}
+  .rank-row.incorrect .mark{color:var(--rust);}
+
+  .actions{display:flex;gap:12px;margin-top:22px;align-items:center;flex-wrap:wrap;}
+  button{font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;
+    padding:11px 20px;border-radius:6px;border:none;cursor:pointer;transition:transform .12s ease;}
+  button:active{transform:scale(0.97);}
+  .btn-check{background:var(--ocre);color:var(--tinta);}
+  .btn-next{background:var(--pino);color:var(--crema);}
+  .btn-next:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-ghost{background:transparent;border:1.5px solid var(--crema);color:var(--crema);}
+  .feedback{font-size:13px;font-weight:600;}
+  .feedback.ok{color:var(--salvia);}
+  .feedback.bad{color:#e8a688;}
+
+  .stamp{position:absolute;top:20px;right:26px;width:74px;height:74px;border-radius:50%;
+    border:3px solid var(--salvia-osc);color:var(--salvia-osc);display:flex;align-items:center;justify-content:center;
+    text-align:center;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;line-height:1.2;transform:rotate(-14deg) scale(0);
+    transition:transform .4s cubic-bezier(.34,1.56,.64,1);background:rgba(124,148,115,0.08);}
+  .stamp.show{transform:rotate(-14deg) scale(1);}
+
+  .summary-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px;}
+  .summary-table th,.summary-table td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(43,32,24,0.15);}
+  .summary-table th{font-family:'IBM Plex Mono',monospace;text-transform:uppercase;font-size:11px;color:var(--rust);}
+
+  .quiz-q{margin-top:20px;}
+  .quiz-q p{font-weight:600;margin-bottom:10px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .qopt{text-align:left;background:#fff;border:1.5px solid rgba(43,32,24,0.3);color:var(--tinta);padding:10px 14px;
+    border-radius:6px;font-family:'Public Sans',sans-serif;font-size:14px;text-transform:none;letter-spacing:0;font-weight:500;}
+  .qopt.correct{border-color:var(--salvia-osc);background:#eef3ea;}
+  .qopt.incorrect{border-color:var(--rust);background:#f6e9e3;}
+  .qopt:disabled{cursor:default;}
+
+  .score-box{margin-top:24px;padding:20px;background:var(--musgo);border-radius:10px;text-align:center;}
+  .score-box .big{font-family:'Fraunces',serif;font-size:40px;font-weight:700;color:var(--ocre);}
+  .roulette-box{margin-top:20px;padding:22px;border:2px dashed var(--rust);border-radius:10px;text-align:center;background:rgba(168,84,46,0.06);}
+  .roulette-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--rust);margin-bottom:8px;}
+  .roulette-pointer{font-size:16px;color:var(--rust);margin-bottom:-6px;}
+  .roulette-wheel{
+    width:120px;height:120px;border-radius:50%;border:4px solid var(--ocre);margin:6px auto 18px;
+    display:flex;align-items:center;justify-content:center;font-size:34px;
+    transition:transform 3s cubic-bezier(.17,.67,.32,1.02);
+    background:conic-gradient(var(--papel-sombra) 0deg 60deg,var(--tinta) 60deg 120deg,var(--papel-sombra) 120deg 180deg,var(--tinta) 180deg 240deg,var(--papel-sombra) 240deg 300deg,var(--tinta) 300deg 360deg);
+  }
+  .roulette-fail{color:var(--rust);font-weight:700;margin-top:10px;font-size:13px;}
+  .roulette-pass{color:var(--salvia-osc);font-weight:700;font-size:15px;}
+  .group-input{padding:9px 12px;border-radius:6px;border:1.5px solid rgba(43,32,24,0.35);font-size:14px;width:220px;font-family:'Public Sans',sans-serif;}
+  .locked{pointer-events:none;opacity:.45;filter:grayscale(.35);}
+  .lock-hint{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.03em;color:var(--rust);
+    background:rgba(168,84,46,0.08);border:1px dashed var(--rust);border-radius:6px;padding:8px 12px;margin:0 0 14px;}
+  button.locked-btn, button:disabled.lock-target{opacity:.4;cursor:not-allowed;}
+  footer{text-align:center;font-size:12px;opacity:.5;margin-top:40px;}
+  @media (max-width:520px){
+    .rank-row{grid-template-columns:86px 1fr auto;} .card-top{flex-direction:column;}
+    .wrap{padding-top:34px;} .org-tag{font-size:10.5px;padding:5px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="org-tag">UNEMI · Grupo 14</span>
+  <header>
+    <p class="eyebrow">Ciencias Naturales · Bachillerato</p>
+    <h1>Clasificación taxonómica de la flora del Ecuador</h1>
+    <div class="ficha-intro">
+      <div><b>Estrategia</b>Clasificación taxonómica mediante recurso digital</div>
+      <div><b>Destreza</b>Clasificar y organizar información científica</div>
+      <div><b>Objetivo</b>Fortalecer la comprensión de los niveles básicos de la taxonomía</div>
+      <div><b>Duración</b>45 minutos</div>
+      <div><b>Evaluación</b>Ficha de clasificación + preguntas de comprobación</div>
+    </div>
+  </header>
+
+  <div class="timer-bar">
+    <div>
+      <div class="timer-label">Tiempo de actividad</div>
+      <div class="timer-clock" id="timerClock">45:00</div>
+    </div>
+    <span class="group-badge" id="groupBadge" style="display:none;"></span>
+    <div class="timer-actions">
+      <button class="btn-ghost" id="btnStart">Iniciar</button>
+      <button class="btn-ghost" id="btnPause">Pausar</button>
+      <button class="btn-ghost" id="btnReset">Reiniciar</button>
+      <button class="btn-ghost" id="btnMute" title="Silenciar sonidos" style="display:none;">🔊</button>
+    </div>
+  </div>
+
+  <div class="progress" id="progress"></div>
+  <div class="stage" id="stage"></div>
+</div>
+<footer>Recurso digital interactivo — Reino → División → Clase → Orden → Familia → Género → Especie</footer>
+
+<script>
+const RANKS = ["Reino","División","Clase","Orden","Familia","Género","Especie"];
+
+/* ================= Motor de audio interactivo (sintetizado, sin archivos externos) ================= */
+let audioCtx = null;
+let soundEnabled = true;
+function ensureAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ audioCtx = null; }
+  }
+  if(audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume(); }
+  return audioCtx;
+}
+
+const SFX = {
+  _ctx(){ return soundEnabled ? ensureAudio() : null; },
+  _env(g, ctx, t0, attack, decay, peak){
+    g.gain.cancelScheduledValues(t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0+attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+attack+decay);
+  },
+  tone(freq, {type='sine', dur=0.18, gain=0.16, detune=0, filterFreq=null, delay=0}={}){
+    const ctx = this._ctx(); if(!ctx) return;
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t0); osc.detune.value = detune;
+    const g = ctx.createGain();
+    let node = osc;
+    if(filterFreq){
+      const f = ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value = filterFreq;
+      osc.connect(f); node = f;
+    }
+    node.connect(g); g.connect(ctx.destination);
+    this._env(g, ctx, t0, 0.012, dur, gain);
+    osc.start(t0); osc.stop(t0+dur+0.05);
+  },
+  noiseBurst({dur=0.12, gain=0.14, bandpass=1200, q=1.2, delay=0}={}){
+    const ctx = this._ctx(); if(!ctx) return;
+    const t0 = ctx.currentTime + delay;
+    const size = Math.max(1, Math.floor(ctx.sampleRate*dur));
+    const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<size;i++){ data[i] = (Math.random()*2-1) * (1-i/size); }
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    const filt = ctx.createBiquadFilter(); filt.type='bandpass'; filt.frequency.value = bandpass; filt.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    src.connect(filt); filt.connect(g); g.connect(ctx.destination);
+    src.start(t0);
+  },
+  pick(){ this.tone(720,{type:'triangle',dur:0.09,gain:0.11}); this.tone(1080,{type:'sine',dur:0.07,gain:0.05,delay:0.02}); },
+  place(){ this.tone(360,{type:'triangle',dur:0.1,gain:0.14}); this.tone(540,{type:'sine',dur:0.08,gain:0.08,delay:0.015}); },
+  remove(){ this.tone(300,{type:'sawtooth',dur:0.08,gain:0.07,filterFreq:900}); },
+  correctRow(){ this.tone(880,{type:'sine',dur:0.12,gain:0.12}); this.tone(1318.5,{type:'sine',dur:0.16,gain:0.08,delay:0.05}); },
+  incorrectRow(){ this.tone(196,{type:'square',dur:0.14,gain:0.06,filterFreq:500}); },
+  fullCorrect(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=> this.tone(f,{type:'triangle',dur:0.22,gain:0.13,delay:i*0.09})); },
+  stampThunk(){ this.noiseBurst({dur:0.05,gain:0.18,bandpass:2200,q:0.8}); this.tone(90,{type:'sine',dur:0.16,gain:0.22,delay:0.005}); },
+  tensionRiser(){
+    const ctx = this._ctx(); if(!ctx) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator(); osc.type='sawtooth';
+    osc.frequency.setValueAtTime(110, t0); osc.frequency.exponentialRampToValueAtTime(440, t0+0.9);
+    const filt = ctx.createBiquadFilter(); filt.type='lowpass';
+    filt.frequency.setValueAtTime(300, t0); filt.frequency.exponentialRampToValueAtTime(2400, t0+0.9);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.11,t0+0.5); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.95);
+    osc.connect(filt); filt.connect(g); g.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0+1);
+  },
+  ratchetTick(delay=0){ this.noiseBurst({dur:0.02,gain:0.09,bandpass:3200,q:2.4,delay}); this.tone(1600,{type:'square',dur:0.015,gain:0.03,delay}); },
+  spinTicks(totalDur=3){
+    let interval = 0.045, t = 0, n = 0;
+    while(t < totalDur && n < 90){ this.ratchetTick(t); t += interval; interval *= 1.045; n++; }
+  },
+  relief(){ [659.25,987.77,1318.5].forEach((f,i)=> this.tone(f,{type:'sine',dur:0.2,gain:0.12,delay:i*0.07})); },
+  glitchFail(){
+    const steps=[440,392,349,311,261,220,164];
+    steps.forEach((f,i)=> this.tone(f,{type:'square',dur:0.09,gain:0.08,delay:i*0.06,filterFreq:1200}));
+    this.noiseBurst({dur:0.3,gain:0.12,bandpass:600,q:0.6,delay:steps.length*0.06});
+  },
+  fanfare(){ [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=> this.tone(f,{type:'triangle',dur:0.3,gain:0.14,delay:i*0.1})); },
+  shuffle(){ this.noiseBurst({dur:0.35,gain:0.1,bandpass:2000,q:0.5}); this.noiseBurst({dur:0.25,gain:0.08,bandpass:3200,q:0.7,delay:0.08}); },
+  uiClick(freq=520){ this.tone(freq,{type:'square',dur:0.05,gain:0.05,filterFreq:2400}); },
+};
+
+const OPTION_POOLS = {
+  "Reino": ["Plantae","Animalia","Fungi"],
+  "División": ["Magnoliophyta (Angiospermas)","Pinophyta (Gimnospermas)","Pteridophyta (Helechos)"],
+  "Clase": ["Magnoliopsida (Dicotiledóneas)","Liliopsida (Monocotiledóneas)"],
+  "Orden": ["Gentianales","Asparagales","Asterales","Malvales","Fabales","Lamiales","Poales","Caryophyllales","Malpighiales","Zingiberales"],
+  "Familia": ["Rubiaceae","Orchidaceae","Asteraceae","Malvaceae","Fabaceae","Bignoniaceae","Bromeliaceae","Cactaceae","Passifloraceae","Heliconiaceae"],
+  "Género": ["Cinchona","Cattleya","Chuquiraga","Ceiba","Handroanthus","Puya","Scalesia","Opuntia","Passiflora","Heliconia"],
+  "Especie": ["Cinchona officinalis","Cattleya maxima","Chuquiraga jussieui","Ceiba trichistandra","Handroanthus chrysanthus","Puya hamata","Scalesia pedunculata","Opuntia echios","Passiflora mixta","Heliconia rostrata"]
+};
+
+const SPECIES_POOL = [
+  { id:"cinchona", common:"Árbol de la quina", region:"Sierra — Bosque andino",
+    fact:"Declarado Árbol Nacional del Ecuador en 1936. Su corteza fue la primera fuente natural de quinina para tratar la malaria.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Gentianales",Familia:"Rubiaceae",Género:"Cinchona",Especie:"Cinchona officinalis"},
+    svg:`<svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="22" fill="none" stroke="#586b52" stroke-width="3"/><circle cx="36" cy="26" r="12" fill="none" stroke="#7C9473" stroke-width="2.5"/><circle cx="64" cy="28" r="12" fill="none" stroke="#7C9473" stroke-width="2.5"/><rect x="46" y="52" width="8" height="34" fill="#A8542E" opacity="0.8"/><path d="M46 60 L30 70 M54 66 L70 74" stroke="#A8542E" stroke-width="3" fill="none"/></svg>` },
+  { id:"cattleya", common:"Orquídea gigante", region:"Costa — Guayas",
+    fact:"Cattleya maxima crece en zonas cálidas de la costa ecuatoriana y es una de las orquídeas más admiradas por el tamaño de su flor.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Liliopsida (Monocotiledóneas)",Orden:"Asparagales",Familia:"Orchidaceae",Género:"Cattleya",Especie:"Cattleya maxima"},
+    svg:`<svg viewBox="0 0 100 100"><g fill="none" stroke="#C08A3E" stroke-width="3"><ellipse cx="50" cy="30" rx="10" ry="18"/><ellipse cx="50" cy="30" rx="10" ry="18" transform="rotate(72 50 30)"/><ellipse cx="50" cy="30" rx="10" ry="18" transform="rotate(144 50 30)"/><ellipse cx="50" cy="30" rx="10" ry="18" transform="rotate(216 50 30)"/><ellipse cx="50" cy="30" rx="10" ry="18" transform="rotate(288 50 30)"/></g><circle cx="50" cy="30" r="5" fill="#A8542E"/><path d="M50 46 Q46 66 50 88" stroke="#586b52" stroke-width="2.5" fill="none"/></svg>` },
+  { id:"chuquiraga", common:"Chuquiragua", region:"Sierra — Páramo andino",
+    fact:"Conocida como 'flor del andinista'; crece en forma de arbusto espinoso adaptado al frío y viento del páramo.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Asterales",Familia:"Asteraceae",Género:"Chuquiraga",Especie:"Chuquiraga jussieui"},
+    svg:`<svg viewBox="0 0 100 100"><g stroke="#7C9473" stroke-width="2" fill="none"><path d="M50 50 L30 34 M50 50 L70 34 M50 50 L50 26 M50 50 L34 50 M50 50 L66 50 M50 50 L36 66 M50 50 L64 66"/></g><circle cx="50" cy="50" r="9" fill="#C08A3E"/></svg>` },
+  { id:"ceibo", common:"Ceibo", region:"Costa — Bosque seco tropical",
+    fact:"Árbol emblemático de la costa ecuatoriana; su tronco abultado almacena agua durante la temporada seca.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Malvales",Familia:"Malvaceae",Género:"Ceiba",Especie:"Ceiba trichistandra"},
+    svg:`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="52" rx="16" ry="26" fill="none" stroke="#586b52" stroke-width="3"/><path d="M50 78 L36 92 M50 78 L64 92 M50 78 L50 94" stroke="#586b52" stroke-width="3" fill="none"/><path d="M40 30 Q50 14 60 30" stroke="#A8542E" stroke-width="2.5" fill="none"/><circle cx="40" cy="30" r="3" fill="#A8542E"/><circle cx="60" cy="30" r="3" fill="#A8542E"/></svg>` },
+  { id:"guayacan", common:"Guayacán", region:"Costa — Bosque seco tropical",
+    fact:"Sus flores amarillas cubren por completo el árbol durante la floración, un espectáculo típico de la costa ecuatoriana en época seca.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Lamiales",Familia:"Bignoniaceae",Género:"Handroanthus",Especie:"Handroanthus chrysanthus"},
+    svg:`<svg viewBox="0 0 100 100"><rect x="46" y="54" width="8" height="30" fill="#586b52"/><g fill="none" stroke="#C08A3E" stroke-width="2.5"><path d="M30 44 Q34 32 30 24"/><path d="M42 40 Q44 26 40 16"/><path d="M58 40 Q56 26 60 16"/><path d="M70 44 Q66 32 70 24"/></g><circle cx="30" cy="24" r="4" fill="#C08A3E"/><circle cx="40" cy="16" r="4" fill="#C08A3E"/><circle cx="60" cy="16" r="4" fill="#C08A3E"/><circle cx="70" cy="24" r="4" fill="#C08A3E"/></svg>` },
+  { id:"puya", common:"Puya", region:"Sierra — Páramo andino",
+    fact:"Bromelia terrestre de los páramos altoandinos; su roseta de hojas espinosas protege un largo espigón floral.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Liliopsida (Monocotiledóneas)",Orden:"Poales",Familia:"Bromeliaceae",Género:"Puya",Especie:"Puya hamata"},
+    svg:`<svg viewBox="0 0 100 100"><g stroke="#7C9473" stroke-width="2.5" fill="none"><path d="M50 60 L26 48 M50 60 L74 48 M50 60 L20 62 M50 60 L80 62 M50 60 L28 76 M50 60 L72 76"/></g><rect x="47" y="18" width="6" height="42" fill="#586b52"/><circle cx="50" cy="18" r="5" fill="#C08A3E"/></svg>` },
+  { id:"scalesia", common:"Lechoso de Galápagos", region:"Galápagos — Zona húmeda alta",
+    fact:"Árbol endémico de Galápagos, pariente de los girasoles; forma bosques únicos en las partes altas de las islas.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Asterales",Familia:"Asteraceae",Género:"Scalesia",Especie:"Scalesia pedunculata"},
+    svg:`<svg viewBox="0 0 100 100"><rect x="46" y="56" width="8" height="30" fill="#586b52"/><circle cx="50" cy="38" r="20" fill="none" stroke="#7C9473" stroke-width="2.5"/><circle cx="50" cy="38" r="6" fill="#C08A3E"/><g stroke="#C08A3E" stroke-width="2"><path d="M50 18 L50 12 M68 26 L73 21 M32 26 L27 21 M68 50 L73 55 M32 50 L27 55"/></g></svg>` },
+  { id:"opuntia", common:"Cactus de Galápagos", region:"Galápagos — Zona árida costera",
+    fact:"Los cactus Opuntia de Galápagos desarrollaron troncos leñosos altos, una adaptación única frente a los que crecen a ras de suelo en tierra continental.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Caryophyllales",Familia:"Cactaceae",Género:"Opuntia",Especie:"Opuntia echios"},
+    svg:`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="14" ry="18" fill="none" stroke="#586b52" stroke-width="3"/><ellipse cx="34" cy="42" rx="12" ry="16" fill="none" stroke="#7C9473" stroke-width="2.5" transform="rotate(-20 34 42)"/><ellipse cx="66" cy="40" rx="12" ry="16" fill="none" stroke="#7C9473" stroke-width="2.5" transform="rotate(20 66 40)"/><g fill="#C08A3E"><circle cx="30" cy="38" r="1.6"/><circle cx="38" cy="46" r="1.6"/><circle cx="62" cy="36" r="1.6"/><circle cx="70" cy="44" r="1.6"/></g></svg>` },
+  { id:"passiflora", common:"Flor de la pasión andina", region:"Sierra — Valles interandinos",
+    fact:"Sus flores tienen una corona de filamentos muy llamativa; en Ecuador crecen varias especies silvestres de este género trepador.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Magnoliopsida (Dicotiledóneas)",Orden:"Malpighiales",Familia:"Passifloraceae",Género:"Passiflora",Especie:"Passiflora mixta"},
+    svg:`<svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="20" fill="none" stroke="#7C9473" stroke-width="2"/><circle cx="50" cy="40" r="13" fill="none" stroke="#C08A3E" stroke-width="2"/><circle cx="50" cy="40" r="5" fill="#A8542E"/><path d="M50 60 Q40 74 46 90 M50 60 Q60 74 54 90" stroke="#586b52" stroke-width="2.5" fill="none"/></svg>` },
+  { id:"heliconia", common:"Platanillo", region:"Amazonía — Bosque húmedo tropical",
+    fact:"Sus brácteas rojas en forma de bote alojan flores pequeñas y son una fuente de néctar clave para colibríes amazónicos.",
+    ranks:{Reino:"Plantae",División:"Magnoliophyta (Angiospermas)",Clase:"Liliopsida (Monocotiledóneas)",Orden:"Zingiberales",Familia:"Heliconiaceae",Género:"Heliconia",Especie:"Heliconia rostrata"},
+    svg:`<svg viewBox="0 0 100 100"><rect x="46" y="50" width="7" height="36" fill="#586b52"/><path d="M50 50 Q30 54 34 66 Q46 62 50 50" fill="#A8542E"/><path d="M50 60 Q30 64 34 76 Q46 72 50 60" fill="#C08A3E"/><path d="M50 70 Q30 74 34 86 Q46 82 50 70" fill="#A8542E"/></svg>` }
+];
+
+let ACTIVE_SPECIES = [];
+let groupNumber = "";
+let activityStarted = false;
+let current = 0, quizIndex = 0, quizScore = 0, QUIZ = [];
+let roulettePassed = false;
+const results = [];
+let selectedTile = null;
+
+const ROULETTE_TRIVIA = [
+  {q:"¿Qué característica separa a Magnoliopsida (dicotiledóneas) de Liliopsida (monocotiledóneas)?",
+   opts:["El color de sus flores","El número de cotiledones en la semilla","El tamaño del tallo"], correct:1},
+  {q:"¿Qué significa que dos especies compartan el mismo Género pero no la misma Especie?",
+   opts:["Que son idénticas en todo","Que están muy emparentadas pero son distintas","Que no tienen ninguna relación"], correct:1},
+  {q:"¿Cuál de estas NO es una categoría taxonómica reconocida en este esquema?",
+   opts:["Familia","Continente","Orden"], correct:1},
+  {q:"¿Qué categoría define que dos organismos SÍ pueden reproducirse y dejar descendencia fértil?",
+   opts:["Clase","Especie","División"], correct:1},
+  {q:"¿Cuál de estos niveles agrupa a MÁS organismos distintos: Familia u Orden?",
+   opts:["Familia","Orden"], correct:1},
+  {q:"Cinchona officinalis y Cattleya maxima comparten Reino y División, pero no Clase. ¿Por qué?",
+   opts:["Una es dicotiledónea y la otra monocotiledónea","Una es animal y la otra planta","Viven en países distintos"], correct:0}
+];
+
+function shuffle(arr){return [...arr].sort(()=>Math.random()-0.5);}
+
+function buildBank(sp){
+  const correctVals = RANKS.map(r=>sp.ranks[r]);
+  let distractors = [];
+  RANKS.forEach(r=>{ OPTION_POOLS[r].forEach(v=>{ if(v!==sp.ranks[r] && !correctVals.includes(v)) distractors.push(v); }); });
+  distractors = shuffle(distractors).slice(0,3);
+  return shuffle(correctVals.concat(distractors));
+}
+
+function buildQuiz(){
+  const q = [{
+    q:"¿Cuál es el orden correcto de los niveles taxonómicos, de mayor a menor jerarquía?",
+    opts:["Reino → División → Clase → Orden → Familia → Género → Especie","Especie → Género → Familia → Orden → Clase → División → Reino","Reino → Clase → División → Familia → Orden → Especie → Género"],
+    correct:0
+  }];
+  const ranksToAsk = ["Familia","Orden","Género","Clase"];
+  ACTIVE_SPECIES.slice(0,4).forEach((sp,idx)=>{
+    const rank = ranksToAsk[idx];
+    const correctVal = sp.ranks[rank];
+    let wrong = shuffle(OPTION_POOLS[rank].filter(v=>v!==correctVal)).slice(0,2);
+    const opts = shuffle([correctVal, ...wrong]);
+    q.push({
+      q:`¿A qué ${rank.toLowerCase()} pertenece la especie "${sp.common}" (${sp.ranks.Especie})?`,
+      opts:opts, correct:opts.indexOf(correctVal)
+    });
+  });
+  return q;
+}
+
+function renderProgress(){
+  const el = document.getElementById('progress'); el.innerHTML='';
+  const total = ACTIVE_SPECIES.length + 1;
+  for(let i=0;i<total;i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < current ? ' done' : i === current ? ' active' : '');
+    el.appendChild(d);
+  }
+}
+
+function updateGroupBadge(){
+  const badge = document.getElementById('groupBadge');
+  if(groupNumber){ badge.style.display='inline-block'; badge.textContent = 'Grupo: ' + groupNumber; }
+  else { badge.style.display='none'; }
+}
+
+function renderIntro(){
+  document.getElementById('progress').innerHTML = '';
+  const stage = document.getElementById('stage');
+  stage.innerHTML = `
+    <div class="card">
+      <p class="common-name">Antes de comenzar</p>
+      <p class="fact">Ingresa el número de tu grupo y sortea las 5 especies de flora ecuatoriana que tu equipo va a clasificar. Cada grupo puede recibir una combinación distinta de un banco de 10 especies.</p>
+      <div style="margin:18px 0 6px;">
+        <label class="rank-label" style="display:block;margin-bottom:6px;">Número de grupo</label>
+        <input type="text" id="groupInput" class="group-input" placeholder="Ej. Grupo 3" value="${groupNumber}">
+      </div>
+      <p class="lock-hint" id="lockHintIntro" style="display:${activityStarted?'none':'block'}">🔒 Pulsa "Iniciar" en el cronómetro de arriba para habilitar el sorteo.</p>
+      <div class="actions">
+        <button class="btn-check" id="btnSortear" ${activityStarted?'':'disabled'}>Sortear 5 especies y comenzar</button>
+      </div>
+    </div>`;
+  document.getElementById('btnSortear').onclick = ()=>{
+    if(!activityStarted) return;
+    SFX.shuffle();
+    groupNumber = document.getElementById('groupInput').value.trim();
+    updateGroupBadge();
+    ACTIVE_SPECIES = shuffle(SPECIES_POOL).slice(0,5);
+    QUIZ = buildQuiz();
+    quizIndex = 0; quizScore = 0; results.length = 0;
+    current = 0;
+    renderSpeciesCard();
+  };
+}
+
+function renderSpeciesCard(){
+  if(current >= ACTIVE_SPECIES.length){ renderSummaryAndQuiz(); return; }
+  const sp = ACTIVE_SPECIES[current];
+  selectedTile = null;
+  const bankValues = buildBank(sp);
+  const stage = document.getElementById('stage');
+
+  const bankHtml = bankValues.map((v,i)=>`<div class="tile" data-value="${v.replace(/"/g,'&quot;')}" data-tid="t${i}">${v}</div>`).join('');
+  const rowsHtml = RANKS.map(r => `
+    <div class="rank-row" data-rank="${r}">
+      <span class="rank-label">${r}</span>
+      <div class="slot" data-rank="${r}"><span class="placeholder">Arrastra o toca un término aquí</span></div>
+      <span class="mark"></span>
+    </div>`).join('');
+
+  stage.innerHTML = `
+    <div class="card">
+      <div class="stamp" id="stamp">Identificado<br>correctamente</div>
+      <div class="card-top">
+        <div class="icon-wrap">
+          <div class="icon-box" id="iconBox">${sp.customImage ? `<img src="${sp.customImage}">` : sp.svg}</div>
+          <button type="button" class="img-link" id="btnUploadImg">${sp.customImage ? 'Cambiar imagen' : 'Cargar imagen real (opcional)'}</button>
+          <button type="button" class="img-link" id="btnRemoveImg" style="display:${sp.customImage ? 'inline' : 'none'};">Quitar imagen</button>
+          <input type="file" accept="image/*" id="imgFileInput" style="display:none;">
+        </div>
+        <div class="id-block">
+          <span class="region-tag">${sp.region}</span>
+          <p class="common-name">${sp.common}</p>
+          <p class="sci-hint">Especie ${current+1} de ${ACTIVE_SPECIES.length}</p>
+          <p class="fact">${sp.fact}</p>
+        </div>
+      </div>
+      <p class="lock-hint" id="lockHint" style="display:${activityStarted?'none':'block'}">🔒 Pulsa "Iniciar" en el cronómetro de arriba para habilitar la clasificación.</p>
+      <p class="bank-label">Banco de términos — arrastra cada uno a su nivel, o tócalo y luego toca la casilla</p>
+      <div class="bank ${activityStarted?'':'locked'}" id="bank">${bankHtml}</div>
+      <div class="ladder ${activityStarted?'':'locked'}" id="ladder">${rowsHtml}</div>
+      <div class="actions">
+        <button class="btn-check" id="btnCheck" ${activityStarted?'':'disabled'}>Comprobar clasificación</button>
+        <button class="btn-next" id="btnNext" disabled>${current === ACTIVE_SPECIES.length-1 ? 'Ver ficha final' : 'Siguiente especie'}</button>
+        <span class="feedback" id="feedback"></span>
+      </div>
+      <div id="mistakeRoulette"></div>
+    </div>`;
+
+  document.getElementById('btnCheck').onclick = () => checkAnswers(sp);
+  document.getElementById('btnNext').onclick = () => { current++; renderProgress(); renderSpeciesCard(); };
+  document.getElementById('btnUploadImg').onclick = () => document.getElementById('imgFileInput').click();
+  document.getElementById('btnRemoveImg').onclick = () => {
+    sp.customImage = null;
+    document.getElementById('iconBox').innerHTML = sp.svg;
+    document.getElementById('btnUploadImg').textContent = 'Cargar imagen real (opcional)';
+    document.getElementById('btnRemoveImg').style.display = 'none';
+  };
+  document.getElementById('imgFileInput').onchange = (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      sp.customImage = ev.target.result;
+      document.getElementById('iconBox').innerHTML = `<img src="${sp.customImage}">`;
+      document.getElementById('btnUploadImg').textContent = 'Cambiar imagen';
+      document.getElementById('btnRemoveImg').style.display = 'inline';
+    };
+    reader.readAsDataURL(file);
+  };
+  document.querySelectorAll('.tile').forEach(enableTileInteraction);
+  document.querySelectorAll('.slot').forEach(enableSlotInteraction);
+  renderProgress();
+}
+
+function enableTileInteraction(tile){
+  let startX=0, startY=0, dragging=false, ghost=null;
+  tile.addEventListener('pointerdown', e=>{
+    if(!activityStarted || tile.classList.contains('placed')) return;
+    startX=e.clientX; startY=e.clientY; dragging=false;
+    tile.setPointerCapture(e.pointerId);
+    const move = ev=>{
+      const dx=ev.clientX-startX, dy=ev.clientY-startY;
+      if(!dragging && Math.hypot(dx,dy) > 6){
+        dragging = true;
+        tile.classList.add('dragging');
+        ghost = document.createElement('div');
+        ghost.className='ghost-tile';
+        ghost.textContent = tile.dataset.value;
+        document.body.appendChild(ghost);
+      }
+      if(dragging && ghost){ ghost.style.left=ev.clientX+'px'; ghost.style.top=ev.clientY+'px'; }
+    };
+    const up = ev=>{
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      if(dragging){
+        tile.classList.remove('dragging');
+        if(ghost) ghost.remove();
+        const target = document.elementFromPoint(ev.clientX, ev.clientY);
+        const slot = target ? target.closest('.slot') : null;
+        if(slot) placeTileInSlot(tile, slot);
+      } else {
+        toggleTileSelection(tile);
+      }
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
+}
+
+function toggleTileSelection(tile){
+  if(selectedTile === tile){ tile.classList.remove('selected'); selectedTile=null; return; }
+  if(selectedTile) selectedTile.classList.remove('selected');
+  selectedTile = tile; tile.classList.add('selected');
+  SFX.pick();
+}
+
+function enableSlotInteraction(slot){
+  slot.addEventListener('click', ()=>{
+    if(!activityStarted) return;
+    if(selectedTile){
+      placeTileInSlot(selectedTile, slot);
+      selectedTile.classList.remove('selected'); selectedTile=null;
+      return;
+    }
+    if(slot.classList.contains('filled')) returnSlotTile(slot);
+  });
+}
+
+function placeTileInSlot(tile, slot){
+  if(slot.classList.contains('filled')) returnSlotTile(slot);
+  SFX.place();
+  tile.classList.add('placed');
+  slot.classList.add('filled');
+  slot.dataset.tid = tile.dataset.tid;
+  slot.innerHTML = `<span>${tile.dataset.value}</span><button class="slot-remove" type="button">×</button>`;
+  slot.querySelector('.slot-remove').onclick = (e)=>{ e.stopPropagation(); returnSlotTile(slot); };
+  slot.closest('.rank-row').classList.remove('correct','incorrect');
+  slot.closest('.rank-row').querySelector('.mark').textContent='';
+}
+
+function returnSlotTile(slot){
+  SFX.remove();
+  const tid = slot.dataset.tid;
+  if(tid){
+    const tile = document.querySelector(`.tile[data-tid="${tid}"]`);
+    if(tile) tile.classList.remove('placed');
+  }
+  slot.classList.remove('filled');
+  delete slot.dataset.tid;
+  slot.innerHTML = `<span class="placeholder">Arrastra o toca un término aquí</span>`;
+  slot.closest('.rank-row').classList.remove('correct','incorrect');
+  slot.closest('.rank-row').querySelector('.mark').textContent='';
+}
+
+function checkAnswers(sp){
+  const rows = document.querySelectorAll('.rank-row');
+  let correctCount = 0, filledCount = 0;
+  rows.forEach(row=>{
+    const rank = row.dataset.rank;
+    const slot = row.querySelector('.slot');
+    const mark = row.querySelector('.mark');
+    row.classList.remove('correct','incorrect');
+    if(!slot.classList.contains('filled')){ mark.textContent=''; return; }
+    filledCount++;
+    const val = slot.querySelector('span').textContent;
+    if(val === sp.ranks[rank]){ row.classList.add('correct'); mark.textContent='✓'; correctCount++; SFX.correctRow(); }
+    else { row.classList.add('incorrect'); mark.textContent='✕'; SFX.incorrectRow(); }
+  });
+  const fb = document.getElementById('feedback');
+  if(filledCount < RANKS.length){
+    SFX.uiClick(300);
+    fb.textContent = 'Completa los 7 niveles antes de comprobar.'; fb.className='feedback bad'; return;
+  }
+  if(correctCount === RANKS.length){
+    fb.textContent = '¡Clasificación completa y correcta!'; fb.className='feedback ok';
+    document.getElementById('btnNext').disabled = false;
+    document.getElementById('stamp').classList.add('show');
+    SFX.fullCorrect();
+    setTimeout(()=>SFX.stampThunk(), 260);
+    results[current] = {correctCount};
+  } else {
+    fb.textContent = `${correctCount} de ${RANKS.length} niveles correctos. Revisa las filas en rojo. ¡Se activa la ruleta rusa!`; fb.className='feedback bad';
+    SFX.tensionRiser();
+    results[current] = {correctCount};
+    triggerMistakeRoulette(sp);
+  }
+}
+
+/* --- Ruleta rusa al clasificar mal --- */
+function triggerMistakeRoulette(sp){
+  document.getElementById('btnCheck').disabled = true;
+  document.getElementById('btnNext').disabled = true;
+  const container = document.getElementById('mistakeRoulette');
+  container.innerHTML = `
+    <div class="roulette-box">
+      <p class="roulette-eyebrow">¡Clasificación incorrecta! — Ruleta rusa de la taxonomía</p>
+      <p style="font-size:13px;margin-bottom:4px;">Giren la ruleta y respondan la pregunta. Si fallan, <b>toda la actividad se desordena</b> y deben comenzar de nuevo desde la primera especie.</p>
+      <div class="roulette-pointer">▼</div>
+      <div class="roulette-wheel" id="wheelMistake">🎯</div>
+      <button class="btn-check" id="btnSpinMistake">Girar la ruleta</button>
+      <div id="rouletteQMistake"></div>
+    </div>`;
+  document.getElementById('btnSpinMistake').onclick = () => spinMistakeRoulette();
+}
+
+function spinMistakeRoulette(){
+  const wheel = document.getElementById('wheelMistake');
+  const idx = Math.floor(Math.random()*ROULETTE_TRIVIA.length);
+  const currentDeg = (parseFloat((wheel.style.transform.match(/-?\d+(\.\d+)?/)||[0])[0]) || 0);
+  const deg = currentDeg + 1080 + idx*(360/ROULETTE_TRIVIA.length);
+  wheel.style.transform = `rotate(${deg}deg)`;
+  document.getElementById('btnSpinMistake').disabled = true;
+  SFX.spinTicks(3);
+  setTimeout(()=>{ showMistakeRouletteQuestion(idx); }, 3000);
+}
+
+function showMistakeRouletteQuestion(idx){
+  const q = ROULETTE_TRIVIA[idx];
+  const qDiv = document.getElementById('rouletteQMistake');
+  qDiv.innerHTML = `<div class="quiz-q"><p>${q.q}</p><div class="quiz-opts">${q.opts.map((o,i)=>`<button class="qopt" data-i="${i}">${o}</button>`).join('')}</div></div>`;
+  qDiv.querySelectorAll('.qopt').forEach(btn=>{
+    btn.onclick = ()=>{
+      const i = Number(btn.dataset.i);
+      qDiv.querySelectorAll('.qopt').forEach(b=>b.disabled=true);
+      if(i === q.correct){
+        btn.classList.add('correct');
+        SFX.relief();
+        qDiv.insertAdjacentHTML('beforeend', `<p class="roulette-pass">🎉 ¡Se salvaron! Corrijan los niveles en rojo y vuelvan a comprobar.</p>`);
+        setTimeout(()=>{
+          document.getElementById('mistakeRoulette').innerHTML = '';
+          const btnCheck = document.getElementById('btnCheck');
+          if(btnCheck) btnCheck.disabled = false;
+        }, 1400);
+      } else {
+        btn.classList.add('incorrect');
+        qDiv.querySelector(`.qopt[data-i="${q.correct}"]`).classList.add('correct');
+        SFX.glitchFail();
+        qDiv.insertAdjacentHTML('beforeend', `<p class="roulette-fail">💥 ¡Fallaron! Toda la clasificación se desordena...</p>`);
+        setTimeout(()=>{
+          current = 0; results.length = 0; quizIndex = 0; quizScore = 0;
+          ACTIVE_SPECIES = shuffle(ACTIVE_SPECIES);
+          QUIZ = buildQuiz();
+          renderSpeciesCard();
+        }, 1800);
+      }
+    };
+  });
+}
+
+function renderSummaryAndQuiz(){
+  const stage = document.getElementById('stage');
+  const rowsHtml = ACTIVE_SPECIES.map(sp=>`<tr><td><b>${sp.common}</b><br><i>${sp.ranks.Especie}</i></td>${RANKS.map(r=>`<td>${sp.ranks[r]}</td>`).join('')}</tr>`).join('');
+  stage.innerHTML = `
+    <div class="card">
+      <p class="common-name">Ficha de clasificación ${groupNumber ? '— Grupo '+groupNumber : ''}</p>
+      <div style="overflow-x:auto;"><table class="summary-table"><tr><th>Especie</th>${RANKS.map(r=>`<th>${r}</th>`).join('')}</tr>${rowsHtml}</table></div>
+      <div id="quizArea"></div>
+    </div>`;
+  renderProgress();
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion(){
+  const area = document.getElementById('quizArea');
+  if(quizIndex >= QUIZ.length){
+    const totalRanks = results.reduce((a,r)=>a+(r?r.correctCount:0),0);
+    SFX.fanfare();
+    area.innerHTML = `<div class="score-box">
+      <div class="big">${quizScore} / ${QUIZ.length}</div>
+      <p>Preguntas de comprobación correctas</p>
+      <p style="font-size:13px;opacity:.75;">Ficha de clasificación: ${totalRanks} / ${ACTIVE_SPECIES.length*RANKS.length} niveles acertados.</p>
+    </div>
+    <div id="rouletteContainer"></div>
+    <div class="actions" style="justify-content:center;margin-top:16px;">
+      <button class="btn-next" id="btnRestart">Sortear con otro grupo</button>
+    </div>`;
+    document.getElementById('btnRestart').onclick = ()=>{ roulettePassed=false; renderIntro(); };
+    renderRouletteSection(document.getElementById('rouletteContainer'));
+    return;
+  }
+  const q = QUIZ[quizIndex];
+  area.innerHTML = `<div class="quiz-q"><p>Pregunta ${quizIndex+1} de ${QUIZ.length}: ${q.q}</p>
+    <div class="quiz-opts">${q.opts.map((o,i)=>`<button class="qopt" data-i="${i}">${o}</button>`).join('')}</div></div>`;
+  area.querySelectorAll('.qopt').forEach(btn=>{
+    btn.onclick = ()=>{
+      const i = Number(btn.dataset.i);
+      area.querySelectorAll('.qopt').forEach(b=>b.disabled=true);
+      if(i === q.correct){ btn.classList.add('correct'); quizScore++; SFX.correctRow(); }
+      else { btn.classList.add('incorrect'); area.querySelector(`.qopt[data-i="${q.correct}"]`).classList.add('correct'); SFX.incorrectRow(); }
+      setTimeout(()=>{ quizIndex++; renderQuizQuestion(); }, 1100);
+    };
+  });
+}
+
+function renderRouletteSection(container){
+  if(roulettePassed){
+    container.innerHTML = `<div class="roulette-box"><p class="roulette-pass">🎉 ¡Superaron la ruleta rusa de la taxonomía sin desordenar nada!</p></div>`;
+    return;
+  }
+  container.innerHTML = `
+    <div class="roulette-box">
+      <p class="roulette-eyebrow">Ronda extra — Ruleta rusa de la taxonomía</p>
+      <p style="font-size:13px;margin-bottom:4px;">Giren la ruleta y respondan. Si fallan, <b>toda la clasificación se desordena otra vez</b> y deben rehacerla desde la primera especie.</p>
+      <div class="roulette-pointer">▼</div>
+      <div class="roulette-wheel" id="wheel">🎯</div>
+      <button class="btn-check" id="btnSpin">Girar la ruleta</button>
+      <div id="rouletteQ"></div>
+    </div>`;
+  document.getElementById('btnSpin').onclick = spinRoulette;
+}
+
+function spinRoulette(){
+  const wheel = document.getElementById('wheel');
+  const idx = Math.floor(Math.random()*ROULETTE_TRIVIA.length);
+  const currentDeg = (parseFloat((wheel.style.transform.match(/-?\d+(\.\d+)?/)||[0])[0]) || 0);
+  const deg = currentDeg + 1080 + idx*(360/ROULETTE_TRIVIA.length);
+  wheel.style.transform = `rotate(${deg}deg)`;
+  document.getElementById('btnSpin').disabled = true;
+  SFX.spinTicks(3);
+  setTimeout(()=>{ showRouletteQuestion(idx); }, 3000);
+}
+
+function showRouletteQuestion(idx){
+  const q = ROULETTE_TRIVIA[idx];
+  const qDiv = document.getElementById('rouletteQ');
+  qDiv.innerHTML = `<div class="quiz-q"><p>${q.q}</p><div class="quiz-opts">${q.opts.map((o,i)=>`<button class="qopt" data-i="${i}">${o}</button>`).join('')}</div></div>`;
+  qDiv.querySelectorAll('.qopt').forEach(btn=>{
+    btn.onclick = ()=>{
+      const i = Number(btn.dataset.i);
+      qDiv.querySelectorAll('.qopt').forEach(b=>b.disabled=true);
+      if(i === q.correct){
+        btn.classList.add('correct');
+        SFX.relief();
+        roulettePassed = true;
+        setTimeout(()=>{ renderSummaryAndQuiz(); }, 1000);
+      } else {
+        btn.classList.add('incorrect');
+        qDiv.querySelector(`.qopt[data-i="${q.correct}"]`).classList.add('correct');
+        SFX.glitchFail();
+        qDiv.insertAdjacentHTML('beforeend', `<p class="roulette-fail">💥 ¡Fallaron! Se desordena toda la clasificación...</p>`);
+        setTimeout(()=>{
+          current = 0; results.length = 0; quizIndex = 0; quizScore = 0; QUIZ = buildQuiz();
+          renderSpeciesCard();
+        }, 1800);
+      }
+    };
+  });
+}
+
+/* --- Temporizador de 45 minutos --- */
+let secondsLeft = 45*60, timerInterval = null;
+function paintTimer(){
+  const m = String(Math.floor(secondsLeft/60)).padStart(2,'0');
+  const s = String(secondsLeft%60).padStart(2,'0');
+  const clock = document.getElementById('timerClock');
+  clock.textContent = `${m}:${s}`;
+  clock.classList.toggle('warn', secondsLeft <= 0);
+}
+function unlockUI(){
+  activityStarted = true;
+  const bank = document.getElementById('bank'); if(bank) bank.classList.remove('locked');
+  const ladder = document.getElementById('ladder'); if(ladder) ladder.classList.remove('locked');
+  const lockHint = document.getElementById('lockHint'); if(lockHint) lockHint.style.display = 'none';
+  const lockHintIntro = document.getElementById('lockHintIntro'); if(lockHintIntro) lockHintIntro.style.display = 'none';
+  const btnSortear = document.getElementById('btnSortear'); if(btnSortear) btnSortear.disabled = false;
+  const mistakeRoulette = document.getElementById('mistakeRoulette');
+  const btnCheck = document.getElementById('btnCheck');
+  if(btnCheck && (!mistakeRoulette || !mistakeRoulette.innerHTML.trim())) btnCheck.disabled = false;
+}
+
+document.getElementById('btnStart').onclick = ()=>{
+  SFX.uiClick(660);
+  if(timerInterval) return;
+  unlockUI();
+  timerInterval = setInterval(()=>{
+    if(secondsLeft > 0){ secondsLeft--; paintTimer(); }
+    else { clearInterval(timerInterval); timerInterval=null; }
+  }, 1000);
+};
+document.getElementById('btnPause').onclick = ()=>{ SFX.uiClick(440); clearInterval(timerInterval); timerInterval=null; };
+document.getElementById('btnReset').onclick = ()=>{ SFX.uiClick(300); clearInterval(timerInterval); timerInterval=null; secondsLeft=45*60; paintTimer(); };
+document.getElementById('btnMute').onclick = (e)=>{
+  soundEnabled = !soundEnabled;
+  e.target.textContent = soundEnabled ? '🔊' : '🔇';
+  e.target.title = soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos';
+  if(soundEnabled) SFX.uiClick(700);
+};
+paintTimer();
+
+renderIntro();
+</script>
+</body>
+</html>
